@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useState} from 'react';
 import {supabase} from '../lib/supabase';
+import {hienChieuCao} from '../lib/format';
 
 export default function BangXepHang(){
  const [ds,setDs]=useState([]),[tongSoTran,setTongSoTran]=useState(0),[loi,setLoi]=useState('');
@@ -46,6 +47,6 @@ export default function BangXepHang(){
     {!xepHang.length&&!loi&&<div className="personal-ranking-empty">Chưa có dữ liệu thành tích.</div>}
    </div>
   </section>
-  {chiTiet&&<div className="player-detail-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setChiTiet(null)}}><section className="player-detail-modal" role="dialog" aria-modal="true" aria-label={`Thông tin cá nhân ${chiTiet.ho_ten}`}><button type="button" className="player-detail-close" aria-label="Đóng" onClick={()=>setChiTiet(null)}>×</button>{chiTiet.anh_url?<img src={chiTiet.anh_url} alt={`Ảnh ${chiTiet.ho_ten}`}/>:<div className="player-detail-placeholder">{chiTiet.ho_ten?.[0]||'?'}</div>}<div className="player-detail-content"><span className="badge">{chiTiet.loai_thanh_vien==='co_vu'?'Cổ động viên':'Cầu thủ'}</span><h2>{chiTiet.ho_ten}</h2><p>{chiTiet.loai_thanh_vien==='co_vu'?'Thành viên cổ động viên':`${chiTiet.vi_tri||'Chưa rõ vị trí'}`}</p><div className="player-detail-stats"><div><small>Số áo</small><b>{chiTiet.so_ao??'–'}</b></div><div><small>Chiều cao</small><b>{chiTiet.chieu_cao!=null?`${chiTiet.chieu_cao} cm`:'—'}</b></div><div><small>Cân nặng</small><b>{chiTiet.can_nang!=null?`${chiTiet.can_nang} kg`:'—'}</b></div><div><small>Số trận có mặt</small><b>{chiTiet.so_tran||0}</b></div><div><small>Bàn thắng</small><b>{chiTiet.ban_thang||0}</b></div></div></div></section></div>}
+  {chiTiet&&<div className="player-detail-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setChiTiet(null)}}><section className="player-detail-modal" role="dialog" aria-modal="true" aria-label={`Thông tin cá nhân ${chiTiet.ho_ten}`}><button type="button" className="player-detail-close" aria-label="Đóng" onClick={()=>setChiTiet(null)}>×</button>{chiTiet.anh_url?<img src={chiTiet.anh_url} alt={`Ảnh ${chiTiet.ho_ten}`}/>:<div className="player-detail-placeholder">{chiTiet.ho_ten?.[0]||'?'}</div>}<div className="player-detail-content"><span className="badge">{chiTiet.loai_thanh_vien==='co_vu'?'Cổ động viên':'Cầu thủ'}</span><h2>{chiTiet.ho_ten}</h2><p>{chiTiet.loai_thanh_vien==='co_vu'?'Thành viên cổ động viên':`${chiTiet.vi_tri||'Chưa rõ vị trí'}`}</p><div className="player-detail-stats"><div><small>Số áo</small><b>{chiTiet.so_ao??'–'}</b></div><div><small>Chiều cao</small><b>{hienChieuCao(chiTiet.chieu_cao)}</b></div><div><small>Cân nặng</small><b>{chiTiet.can_nang!=null?`${chiTiet.can_nang} kg`:'—'}</b></div><div><small>Số trận có mặt</small><b>{chiTiet.so_tran||0}</b></div><div><small>Bàn thắng</small><b>{chiTiet.ban_thang||0}</b></div></div></div></section></div>}
  </div>;
 }
