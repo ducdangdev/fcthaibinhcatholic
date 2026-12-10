@@ -121,6 +121,7 @@ export default function TongQuan(){
  const [bannerTran,setBannerTran]=useState(BANNER_TRAN_MAC_DINH);
  const [loi,setLoi]=useState('');
  const [chiTiet,setChiTiet]=useState(null);
+ const [xemAnhDanhHieu,setXemAnhDanhHieu]=useState(false);
 
  useEffect(()=>{
   let dangHien=true;
@@ -251,11 +252,12 @@ export default function TongQuan(){
     </section>
     <section className={`panel award-card${!danhHieu||danhHieu?.ten_giai==='Quả bóng vàng đội bóng'?' award-card-golden':''}`}>
      <div className="panel-title"><span><img className="award-heading-icon" src="/danh-hieu-tieu-bieu.png" alt="" aria-hidden="true"/>Danh hiệu tiêu biểu</span><Link to="/danh-hieu">Tất cả <ArrowRight size={14}/></Link></div>
-     {danhHieu?<div className="award-detail"><div className={`award-icon${danhHieu.ten_giai==='Quả bóng vàng đội bóng'?' award-icon-photo':''}`}>{danhHieu.ten_giai==='Quả bóng vàng đội bóng'?<img src="/qua-bong-vang.png" alt="Cầu thủ nâng cúp vàng"/>:<Trophy size={38}/>}</div><div><b>{danhHieu.ten_giai}</b><small>{danhHieu.nam} · {danhHieu.player?.ho_ten||danhHieu.thanh_tich||danhHieu.player_id}</small></div></div>
-     :<div className="award-detail"><div className="award-icon award-icon-photo"><img src="/qua-bong-vang.png" alt="Danh hiệu tiêu biểu"/></div><div><b>Danh hiệu tiêu biểu 2026</b><small>Danh hiệu cuối năm sẽ được cập nhật tại đây</small></div></div>}
+     {danhHieu?<div className="award-detail"><div className={`award-icon${danhHieu.ten_giai==='Quả bóng vàng đội bóng'?' award-icon-photo':''}`}>{danhHieu.ten_giai==='Quả bóng vàng đội bóng'?<button type="button" className="award-photo-button" onClick={()=>setXemAnhDanhHieu(true)} aria-label="Phóng to ảnh Messi"><img src="/qua-bong-vang.png" alt="Messi hôn cúp vàng"/></button>:<Trophy size={38}/>}</div><div><b>{danhHieu.ten_giai}</b><small>{danhHieu.nam} · {danhHieu.player?.ho_ten||danhHieu.thanh_tich||danhHieu.player_id}</small></div></div>
+     :<div className="award-detail"><div className="award-icon award-icon-photo"><button type="button" className="award-photo-button" onClick={()=>setXemAnhDanhHieu(true)} aria-label="Phóng to ảnh Messi"><img src="/qua-bong-vang.png" alt="Messi hôn cúp vàng"/></button></div><div><b>Danh sách tiêu biểu</b><small>Danh sách cuối năm sẽ được cập nhật tại đây</small></div></div>}
     </section>
    </aside>
   </div>
   {chiTiet&&<div className="player-detail-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setChiTiet(null)}}><section className="player-detail-modal" role="dialog" aria-modal="true" aria-label={`Thông tin ${chiTiet.ho_ten}`}><button type="button" className="player-detail-close" aria-label="Đóng" onClick={()=>setChiTiet(null)}>×</button>{chiTiet.anh_url?<img src={chiTiet.anh_url} alt={`Ảnh ${chiTiet.ho_ten}`}/>:<div className="player-detail-placeholder">{chiTiet.ho_ten?.[0]}</div>}<div className="player-detail-content"><span className="badge">{chiTiet.loai_thanh_vien==='co_vu'?'Cổ động viên':'Cầu thủ'}</span><h2>{chiTiet.ho_ten}</h2><p>{chiTiet.loai_thanh_vien==='co_vu'?'Thành viên cổ động viên':`${maViTri(chiTiet.vi_tri)||''} · ${chiTiet.vi_tri||'Chưa rõ vị trí'}`}</p><div className="player-detail-stats"><div><small>Số áo</small><b>{chiTiet.so_ao??'–'}</b></div><div><small>Chiều cao</small><b>{hienChieuCao(chiTiet.chieu_cao)}</b></div><div><small>Cân nặng</small><b>{chiTiet.can_nang!=null?`${chiTiet.can_nang} kg`:'—'}</b></div><div><small>Số trận</small><b>{chiTiet.so_tran||0}</b></div><div><small>Bàn thắng</small><b>{chiTiet.ban_thang||0}</b></div></div></div></section></div>}
+  {xemAnhDanhHieu&&<div className="player-detail-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setXemAnhDanhHieu(false)}}><section className="award-photo-viewer" role="dialog" aria-modal="true" aria-label="Ảnh Messi"><button type="button" className="player-detail-close" aria-label="Đóng ảnh" onClick={()=>setXemAnhDanhHieu(false)}>×</button><img src="/qua-bong-vang.png" alt="Messi hôn cúp vàng"/></section></div>}
  </div>
 }
