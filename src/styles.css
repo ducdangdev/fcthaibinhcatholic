@@ -145,6 +145,8 @@ button.nguy{background:var(--thua);color:#fff}
 .vote-empty svg{color:var(--cam)}
 .vote-empty p{margin:3px 0 0}
 .award-detail{display:flex;align-items:center;gap:16px;min-height:112px}
+.award-text-button{display:grid;flex:1;align-content:center;gap:0;min-width:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.award-text-button:focus-visible{outline:2px solid #d96b09;outline-offset:3px;border-radius:4px}
 .award-heading-icon{width:34px;height:34px;flex:0 0 34px;object-fit:contain}
 .award-icon{width:92px;height:92px;flex:0 0 92px;display:grid;place-items:center;color:#e3a322;background:radial-gradient(circle,#fff6d8,#fff 72%);border-radius:50%}
 .award-icon-photo{border:3px solid #ffe3c3;border-radius:16px;background:radial-gradient(circle,#fff6d8,#fff 72%);box-shadow:0 5px 15px rgba(159,105,24,.2)}
