@@ -152,8 +152,11 @@ button.nguy{background:var(--thua);color:#fff}
 .award-photo-button{display:block;width:100%;height:100%;padding:0;overflow:hidden;border:0;border-radius:inherit;background:transparent;cursor:zoom-in}
 .award-photo-button:focus-visible{outline:2px solid #d96b09;outline-offset:2px}
 .award-photo-button img{display:block}
-.award-photo-viewer{position:relative;max-width:92vw;max-height:calc(100vh - 40px);overflow:hidden;border-radius:12px;background:#111;box-shadow:0 24px 70px rgba(0,0,0,.4)}
-.award-photo-viewer>img{display:block;max-width:92vw;max-height:calc(100vh - 40px);object-fit:contain}
+.award-photo-viewer{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(180px,.9fr);align-items:stretch;width:min(820px,92vw);max-height:calc(100vh - 40px);overflow:hidden;border-radius:12px;background:#fff;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+.award-photo-viewer>img{display:block;width:100%;height:100%;min-height:300px;max-height:calc(100vh - 40px);object-fit:cover;object-position:center}
+.award-photo-content{display:grid;align-content:center;gap:10px;padding:24px}
+.award-photo-content b{font-size:20px;line-height:1.4}
+.award-photo-content small{color:var(--mo);font-size:14px;line-height:1.5}
 .award-detail b,.award-detail small{display:block}
 .award-detail b{font-size:14px;line-height:1.45}
 .award-detail small{margin-top:7px;color:var(--mo);font-size:12px;line-height:1.5}
@@ -204,6 +207,11 @@ button.nguy{background:var(--thua);color:#fff}
 .player-detail-modal{grid-template-columns:1fr;width:min(420px,100%)}
 .player-detail-modal{max-height:calc(100vh - 24px)}
 .player-detail-modal>img{height:min(46vh,300px);min-height:260px;object-fit:contain;object-position:center;background:linear-gradient(145deg,#29344b,#111727)}
+.award-photo-viewer{grid-template-columns:1fr;width:min(420px,92vw);max-height:calc(100vh - 24px);overflow:auto}
+.award-photo-viewer>img{height:min(46vh,300px);min-height:240px;object-fit:cover}
+.award-photo-content{gap:6px;padding:14px}
+.award-photo-content b{font-size:18px}
+.award-photo-content small{font-size:13px}
 .player-detail-placeholder{height:min(46vh,300px);min-height:260px;object-position:center}
 .player-detail-content{gap:5px;padding:10px 12px 12px}
 .player-detail-content h2{font-size:18px}
@@ -463,8 +471,6 @@ th{color:var(--mo);font-weight:500}
 .attendance-highlight-body>div{display:grid;gap:3px;min-width:0}
 .attendance-highlight-body b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
 .attendance-highlight-body small{color:var(--mo);font-size:10.5px}
-.attendance-highlight-action{display:flex;align-items:center;gap:2px;margin-left:auto;color:var(--mo);font-size:10px;white-space:nowrap}
-.attendance-highlight-button:hover .attendance-highlight-action{color:#d96b09}
 .award-detail{min-height:36px;gap:8px}
 .award-icon{width:32px;height:32px;flex-basis:32px}
 .award-icon svg{width:24px;height:24px}
