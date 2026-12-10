@@ -89,6 +89,7 @@ export default function ThongKe(){
  const tyLeCoMat=tranTrongKy.length?Math.round(tongLuotCoMat/tranTrongKy.length*100):0;
  const nhanKy=thang?`Tháng ${Number(thang)}${nam?`/${nam}`:' (mọi năm)'}`:nam?`Năm ${nam}`:'Toàn thời gian';
  const khoangTruc= bieuDo.length>10?Math.ceil(bieuDo.length/10):0;
+ const mocTrucLonNhat=bieuDo.length?Math.max(1,...bieuDo.map(tr=>Math.max(tr.so_co_mat_bieu_do||0,tr.ban_thang_bieu_do||0))):1;
 
  return <div className="page stats-page">
   <h1>Thống kê thi đấu &amp; bàn thắng</h1>
@@ -110,12 +111,11 @@ export default function ThongKe(){
      <defs><linearGradient id="attendanceGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#315f9e" stopOpacity=".28"/><stop offset="95%" stopColor="#315f9e" stopOpacity=".02"/></linearGradient></defs>
      <CartesianGrid stroke="#e9edf3" strokeDasharray="4 5" vertical={false}/>
      <XAxis dataKey="nhan" axisLine={false} tickLine={false} tick={{fill:'#687386',fontSize:11,fontWeight:600}} interval={khoangTruc} tickMargin={12}/>
-     <YAxis yAxisId="attendance" axisLine={false} tickLine={false} tick={{fill:'#687386',fontSize:11}} allowDecimals={false} width={42}/>
-     <YAxis yAxisId="goals" orientation="right" axisLine={false} tickLine={false} tick={{fill:'#687386',fontSize:11}} allowDecimals={false} width={32}/>
+     <YAxis axisLine={false} tickLine={false} tick={{fill:'#687386',fontSize:11}} allowDecimals={false} width={42} domain={[0,mocTrucLonNhat]}/>
      <Tooltip content={<TooltipTran/>} cursor={{fill:'#f3f6fa'}}/>
      <Legend verticalAlign="top" align="right" height={34} iconType="circle" wrapperStyle={{fontSize:12,fontWeight:700}}/>
-     <Area yAxisId="attendance" type="monotone" dataKey="so_co_mat_bieu_do" name={cauThuChon?'Có mặt':'Cầu thủ có mặt'} stroke="#315f9e" strokeWidth={3} fill="url(#attendanceGradient)" activeDot={{r:6,strokeWidth:0}}/>
-     <Bar yAxisId="goals" dataKey="ban_thang_bieu_do" name="Bàn thắng" fill="#ff8a1e" radius={[6,6,0,0]} maxBarSize={24}/>
+     <Area type="monotone" dataKey="so_co_mat_bieu_do" name={cauThuChon?'Có mặt':'Cầu thủ có mặt'} stroke="#315f9e" strokeWidth={3} fill="url(#attendanceGradient)" activeDot={{r:6,strokeWidth:0}}/>
+     <Bar dataKey="ban_thang_bieu_do" name="Bàn thắng" fill="#ff8a1e" radius={[6,6,0,0]} maxBarSize={24}/>
     </ComposedChart>
    </ResponsiveContainer>:<div className="empty-match">Chưa có trận đấu trong khoảng thời gian này.</div>}
    <div className="stats-chart-hint">Di chuột vào từng điểm hoặc cột để xem chi tiết trận đấu.</div>

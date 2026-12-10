@@ -1,14 +1,99 @@
 import {useEffect,useMemo,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowRight,BarChart3,CalendarDays,MapPin,Medal,Star,Trophy,Users} from 'lucide-react';
+import {ArrowRight,BarChart3,CalendarDays,Clock,MapPin,Medal,Star,Trophy,Users} from 'lucide-react';
 import {supabase,ngay} from '../lib/supabase';
 import Hero from '../components/Hero';
 import CupIcon from '../components/CupIcon';
 import {DOI} from '../constants/doiBong';
 import {maViTri} from '../constants/viTri';
-import {hienDiaDiem} from '../lib/diaDiem';
+import {hienDiaDiem,tachDiaDiem} from '../lib/diaDiem';
 
 const BANNER_TRAN_MAC_DINH={ganNhat:'/san-van-tran-gan-nhat.jpg',sapToi:'/san-van-tran-sap-toi.jpg'};
+
+function layGioTran(tr){
+ return tr?.gio_thi_dau||tr?.gio_bat_dau||tr?.thoi_gian_bat_dau||'';
+}
+
+function hienGio24(value){
+ const match=value?.match(/(\d{1,2}):(\d{2})/);
+ if(!match)return '';
+ return `${String(Number(match[1])).padStart(2,'0')}:${match[2]}`;
+}
+
+function layThoiGianBatDau(tr){
+ if(!tr?.ngay_thi_dau)return null;
+ const gio=layGioTran(tr).match(/(\d{1,2}):(\d{2})/);
+ const time=gio?`${gio[1].padStart(2,'0')}:${gio[2]}:00`: '00:00:00';
+ return new Date(`${tr.ngay_thi_dau}T${time}+07:00`);
+}
+
+function layThoiGianKetThuc(tr){
+ const batDau=layThoiGianBatDau(tr);
+ const thoiLuong=Number(tr?.thoi_luong_tran);
+ if(!batDau||Number.isNaN(batDau.getTime())||![1,1.5,2].includes(thoiLuong))return null;
+ return new Date(batDau.getTime()+thoiLuong*60*60*1000);
+}
+
+function layTrangThaiTheoThoiGian(tr){
+ const batDau=layThoiGianBatDau(tr);
+ if(!batDau||Number.isNaN(batDau.getTime()))return tr?.trang_thai||'chua_thi_dau';
+ const now=Date.now();
+ const ketThuc=layThoiGianKetThuc(tr);
+ if(tr?.trang_thai_thu_cong==='da_thi_dau')return 'da_thi_dau';
+ if(tr?.trang_thai_thu_cong==='dang_thi_dau'){
+  if(ketThuc&&now>=ketThuc.getTime())return 'da_thi_dau';
+  return 'dang_thi_dau';
+ }
+ if(tr?.trang_thai_thu_cong==='chua_thi_dau'&&now<batDau.getTime())return 'chua_thi_dau';
+ if(now>=batDau.getTime()&&(ketThuc?now>=ketThuc.getTime():tr?.trang_thai==='da_thi_dau'))return 'da_thi_dau';
+ if(now>=batDau.getTime())return 'dang_thi_dau';
+ return 'chua_thi_dau';
+}
+
+function DongHoDemNguoc({tr}){
+ const [conLai,setConLai]=useState(0);
+ const [cheDo,setCheDo]=useState('upcoming');
+
+ useEffect(()=>{
+  const capNhat=()=>{
+   const batDau=layThoiGianBatDau(tr);
+   if(!batDau||Number.isNaN(batDau.getTime())){
+    setConLai(0);
+    const status=tr?.trang_thai_thu_cong||tr?.trang_thai;
+    setCheDo(status==='da_thi_dau'?'ended':status==='dang_thi_dau'?'live':'upcoming');
+    return;
+   }
+   const now=Date.now();
+   const soGiay=Math.max(0,Math.floor((batDau.getTime()-now)/1000));
+   const ketThuc=layThoiGianKetThuc(tr);
+   if(ketThuc&&now>=ketThuc.getTime()){setConLai(0);setCheDo('ended');return}
+   if(tr?.trang_thai_thu_cong==='da_thi_dau'||(now>=batDau.getTime()&&!ketThuc&&tr?.trang_thai==='da_thi_dau')){
+    setConLai(0);setCheDo('ended');return;
+   }
+   setConLai(soGiay);
+   if(tr?.trang_thai_thu_cong==='dang_thi_dau'){setCheDo('live');return}
+   if(tr?.trang_thai_thu_cong==='chua_thi_dau' && now<batDau.getTime()){setCheDo('upcoming');return}
+   setCheDo(now>=batDau.getTime()?'live':'upcoming');
+  };
+  capNhat();
+  const interval=setInterval(capNhat,1000);
+  return()=>clearInterval(interval);
+ },[tr?.match_id,tr?.ngay_thi_dau,layGioTran(tr),tr?.thoi_luong_tran,tr?.trang_thai,tr?.trang_thai_thu_cong]);
+
+ const soNgay=Math.floor(conLai/86400);
+ const gio=Math.floor((conLai%86400)/3600);
+ const phut=Math.floor((conLai%3600)/60);
+ const giay=conLai%60;
+ return <div className={`match-countdown-wrap is-${cheDo}`}>
+  <div className="match-countdown-date"><span>{ngay(tr.ngay_thi_dau)}</span></div>
+  {cheDo==='ended'?<div className="match-countdown-status ended">Đã kết thúc</div>:cheDo==='live'?<div className="match-countdown-status live">Đang diễn ra</div>:<>
+  <div className="match-countdown" aria-label={`Còn ${soNgay} ngày ${gio} giờ ${phut} phút ${giay} giây`}>
+   {[['Ngày',soNgay],['Giờ',gio],['Phút',phut],['Giây',giay]].map(([label,value])=><span className="countdown-box" key={label}><b>{String(value).padStart(2,'0')}</b><small>{label}</small></span>)}
+  </div>
+  <div className="match-countdown-status upcoming">Sắp diễn ra</div>
+  </>}
+ </div>;
+}
 
 export default function TongQuan(){
  const [buoi,setBuoi]=useState([]);
@@ -16,6 +101,7 @@ export default function TongQuan(){
  const [giai,setGiai]=useState([]);
  const [bannerTran,setBannerTran]=useState(BANNER_TRAN_MAC_DINH);
  const [loi,setLoi]=useState('');
+ const [chiTiet,setChiTiet]=useState(null);
 
  useEffect(()=>{
   let dangHien=true;
@@ -47,9 +133,28 @@ export default function TongQuan(){
   return ()=>{dangHien=false;clearInterval(interval);window.removeEventListener('doi-bong:stats-updated',tai)};
  },[]);
 
- const buoiDaKetThuc=useMemo(()=>buoi.filter(t=>t.trang_thai==='da_thi_dau'),[buoi]);
- const ganNhat=useMemo(()=>buoiDaKetThuc.slice().sort((a,b)=>b.ngay_thi_dau.localeCompare(a.ngay_thi_dau))[0],[buoiDaKetThuc]);
- const sapToi=useMemo(()=>buoi.filter(t=>t.trang_thai==='dang_thi_dau'||t.trang_thai==='chua_thi_dau').sort((a,b)=>a.trang_thai===b.trang_thai?a.ngay_thi_dau.localeCompare(b.ngay_thi_dau):a.trang_thai==='dang_thi_dau'?-1:1)[0],[buoi]);
+ const [gioHienTai,setGioHienTai]=useState(Date.now());
+ useEffect(()=>{
+  const interval=setInterval(()=>setGioHienTai(Date.now()),1000);
+  return()=>clearInterval(interval);
+ },[]);
+ const buoiDaKetThuc=useMemo(()=>buoi.filter(t=>layTrangThaiTheoThoiGian(t)==='da_thi_dau'),[buoi,gioHienTai]);
+ const ganNhat=useMemo(()=>buoiDaKetThuc.slice().sort((a,b)=>{
+  const thoiGianA=layThoiGianBatDau(a)?.getTime()||0;
+  const thoiGianB=layThoiGianBatDau(b)?.getTime()||0;
+  return thoiGianB-thoiGianA;
+ })[0],[buoiDaKetThuc]);
+ const sapToi=useMemo(()=>buoi.filter(t=>{
+  const trangThai=layTrangThaiTheoThoiGian(t);
+  return trangThai==='dang_thi_dau'||trangThai==='chua_thi_dau';
+ }).sort((a,b)=>{
+  const trangThaiA=layTrangThaiTheoThoiGian(a);
+  const trangThaiB=layTrangThaiTheoThoiGian(b);
+  if(trangThaiA!==trangThaiB)return trangThaiA==='dang_thi_dau'?-1:1;
+  const thoiGianA=layThoiGianBatDau(a)?.getTime()||Number.MAX_SAFE_INTEGER;
+  const thoiGianB=layThoiGianBatDau(b)?.getTime()||Number.MAX_SAFE_INTEGER;
+  return thoiGianA-thoiGianB;
+ })[0],[buoi,gioHienTai]);
  const buoiMua=buoiDaKetThuc;
  const tongBanThang=buoiMua.reduce((sum,t)=>sum+(Number(t.ban_thang)||0),0);
  const soTranThangMua=buoiMua.filter(t=>Number(t.ban_thang)>Number(t.ban_thua)).length;
@@ -64,17 +169,19 @@ export default function TongQuan(){
 
  function BuoiCard({buoi:tr,tuongLai=false,className='',banner=''}){
   const status=tr?.trang_thai==='dang_thi_dau'?'Đang diễn ra':tr?.trang_thai==='da_thi_dau'?'Đã kết thúc':'Sắp diễn ra';
+  const gioThiDau=layGioTran(tr);
+  const diaDiem=tr?.dia_diem?tachDiaDiem(tr.dia_diem):{dia_diem:'',so_san:''};
   return <section className={`panel match-card ${className}`}>
    <div className="panel-title"><span><CalendarDays size={19}/>{tuongLai?'Trận tiếp theo':'Trận gần nhất'}</span><Link to="/tran-dau">{tuongLai?'Lịch thi đấu':'Chi tiết'} <ArrowRight size={14}/></Link></div>
    <img className="match-banner-image" src={banner} alt="" aria-hidden="true"/>
    {tr?<><div className={`session-feature${tuongLai?' is-upcoming':''}`}>
     <div className="session-team-mark"><img src="/logo.jpg" alt={DOI.ten}/><b>THÁI BÌNH</b></div>
-   <div className={`session-feature-center${tuongLai?' is-upcoming':''}`}>{tuongLai?<><strong>{ngay(tr.ngay_thi_dau)}</strong><span>TRẬN TIẾP THEO</span><b className="match-vs">VS</b><small className={`match-status-badge match-status-${tr.trang_thai==='dang_thi_dau'?'live':'upcoming'}`}>{status}</small></>:<>
-     <strong>{tr.ban_thang} <i>–</i> {tr.ban_thua}</strong><span>KẾT QUẢ TRẬN ĐẤU</span>
+   <div className={`session-feature-center${tuongLai?' is-upcoming':''}`}>{tuongLai?<DongHoDemNguoc tr={tr}/>:<>
+      <strong><span>{tr.ban_thang}</span><i>–</i><span>{tr.ban_thua}</span></strong><span>KẾT QUẢ TRẬN ĐẤU</span>
     </>}</div>
     <div className="session-side-mark">{tr.logo_doi_thu_url?<img src={tr.logo_doi_thu_url} alt={tr.doi_thu}/>:<span className="opponent-fc">FC</span>}<b title={tr.doi_thu}>{tr.doi_thu?.toUpperCase()}</b></div>
    </div><div className={`session-meta${tuongLai?' has-location':''}`}>
-    {tuongLai?<>{tr.dia_diem&&<span><MapPin size={14}/>{hienDiaDiem(tr.dia_diem)}</span>}</>:<span><CalendarDays size={14}/>{ngay(tr.ngay_thi_dau)}</span>}
+    {tuongLai?<>{diaDiem.dia_diem&&<><span><MapPin size={14}/>{diaDiem.dia_diem}</span>{diaDiem.so_san&&<><i className="session-meta-divider" aria-hidden="true"/><span>Sân số {diaDiem.so_san}</span></>}</>}</>:<><span><CalendarDays size={14}/>{ngay(tr.ngay_thi_dau)}</span>{gioThiDau&&<><i className="session-meta-divider" aria-hidden="true"/><span><Clock size={14}/>{hienGio24(gioThiDau)}</span></>}</>}
    </div></>:<div className="session-empty">{tuongLai?'Chưa có trận đấu sắp tới':'Chưa có dữ liệu trận đấu'}</div>}
   </section>
  }
@@ -118,10 +225,10 @@ export default function TongQuan(){
      </section>
      <section className="panel squad-card">
       <div className="panel-title"><span><Users size={19}/>Thành viên nổi bật</span><Link to="/cau-thu">Xem tất cả <ArrowRight size={14}/></Link></div>
-      <div className="featured-players">{dsNoiBat.map(c=><Link className="player-tile" to="/cau-thu" key={c.player_id}>
+      <div className="featured-players">{dsNoiBat.map(c=><button type="button" className="player-tile" onClick={()=>setChiTiet(c)} key={c.player_id}>
        <div className="player-photo">{c.anh_url?<img src={c.anh_url} alt={c.ho_ten}/>:<div className="player-initial">{c.ho_ten?.[0]}</div>}</div>
        <b>{c.ho_ten}</b><small>{c.vi_tri?`${maViTri(c.vi_tri)||''} · ${c.vi_tri}`:(c.loai_thanh_vien==='co_vu'?'Cổ động viên':'Thành viên')}</small><div className="player-stat"><Star size={13}/>{c.loai_thanh_vien==='co_vu'||!c.ban_thang?`${c.so_tran||0} trận`:`${c.ban_thang} bàn`}</div>
-      </Link>)}
+      </button>)}
       {!dsNoiBat.length&&<div className="empty-match">Chưa có dữ liệu thành viên</div>}</div>
      </section>
     </div>
@@ -131,11 +238,11 @@ export default function TongQuan(){
     <div className="home-ranking-total">Tổng số trận đã đấu: <b>{buoiDaKetThuc.length}</b></div>
     <div className="home-ranking-table">
      <div className="home-ranking-head"><span>Xếp hạng</span><span>Tên thành viên</span><span>Số trận có mặt</span><span>Bàn thắng</span></div>
-     {dsThanhTichHienThi.map((c,i)=><div className={`home-ranking-row${i===0?' is-top':''}`} key={c.player_id}>
+     {dsThanhTichHienThi.map((c,i)=><button type="button" className={`home-ranking-row home-ranking-row-button${i===0?' is-top':''}`} onClick={()=>setChiTiet(c)} key={c.player_id}>
       <span className={`home-ranking-number${i<3?` top-${i+1}`:''}`}>{i+1}</span>
       <span className="home-ranking-player">{c.anh_url?<img src={c.anh_url} alt="" loading="lazy"/>:<span className="home-ranking-avatar">{c.ho_ten?.[0]||'?'}</span>}<b>{c.ho_ten}</b></span>
       <b className="home-ranking-stat appearances" aria-label={`${c.so_tran} trận có mặt`}>{c.so_tran}</b><b className="home-ranking-stat goals">{c.ban_thang}</b>
-     </div>)}
+     </button>)}
      {!dsThanhTich.length&&<div className="empty-match">Chưa có thống kê</div>}
     </div>
    </section>
@@ -154,5 +261,6 @@ export default function TongQuan(){
     </section>
    </aside>
   </div>
+  {chiTiet&&<div className="player-detail-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setChiTiet(null)}}><section className="player-detail-modal" role="dialog" aria-modal="true" aria-label={`Thông tin ${chiTiet.ho_ten}`}><button type="button" className="player-detail-close" aria-label="Đóng" onClick={()=>setChiTiet(null)}>×</button>{chiTiet.anh_url?<img src={chiTiet.anh_url} alt={`Ảnh ${chiTiet.ho_ten}`}/>:<div className="player-detail-placeholder">{chiTiet.ho_ten?.[0]}</div>}<div className="player-detail-content"><span className="badge">{chiTiet.loai_thanh_vien==='co_vu'?'Cổ động viên':'Cầu thủ'}</span><h2>{chiTiet.ho_ten}</h2><p>{chiTiet.loai_thanh_vien==='co_vu'?'Thành viên cổ động viên':`${maViTri(chiTiet.vi_tri)||''} · ${chiTiet.vi_tri||'Chưa rõ vị trí'}`}</p><div className="player-detail-stats"><div><small>Số áo</small><b>{chiTiet.so_ao??'–'}</b></div><div><small>Chiều cao</small><b>{chiTiet.chieu_cao!=null?`${chiTiet.chieu_cao} cm`:'—'}</b></div><div><small>Cân nặng</small><b>{chiTiet.can_nang!=null?`${chiTiet.can_nang} kg`:'—'}</b></div><div><small>Số trận</small><b>{chiTiet.so_tran||0}</b></div><div><small>Bàn thắng</small><b>{chiTiet.ban_thang||0}</b></div></div></div></section></div>}
  </div>
 }

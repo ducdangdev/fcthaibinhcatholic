@@ -6,8 +6,17 @@ import {useAuth} from '../context/AuthContext';
 
 const TRANG_THAI=[['chua_thi_dau','Sắp diễn ra'],['dang_thi_dau','Đang diễn ra'],['da_thi_dau','Đã kết thúc']];
 const NHAN_TRANG_THAI=Object.fromEntries(TRANG_THAI);
-const rong=()=>({season_id:'',ngay_thi_dau:ngayHienTai(),doi_thu:'',dia_diem:'',ban_thang:0,ban_thua:0,trang_thai:trangThaiTheoNgay(ngayHienTai()),tu_dong:true,diemDanh:{},goals:[]});
+const rong=()=>({season_id:'',ngay_thi_dau:ngayHienTai(),gio_thi_dau:'',thoi_luong_tran:'',doi_thu:'',dia_diem:'',ban_thang:0,ban_thua:0,trang_thai:trangThaiTheoNgay(ngayHienTai()),tu_dong:true,diemDanh:{},goals:[]});
 const KEY_SAN_NHANH='doi-bong.san-nhanh';
+const tachGio= (value='')=>{
+ if(!value)return {hour:'',minute:''};
+ const [hour='',minute='']=value.split(':');
+ return {hour,minute};
+};
+const ghepGio24=(hour,minute)=>{
+ if(!hour)return '';
+ return `${String(Number(hour)).padStart(2,'0')}:${String(Number(minute)||0).padStart(2,'0')}`;
+};
 
 export default function TranDau(){
  const {laAdmin}=useAuth();
@@ -19,15 +28,15 @@ export default function TranDau(){
  const ten=id=>cts.find(c=>c.id===+id)?.ho_ten||'Thành viên';
  async function lay(id){const {data,error}=await supabase.from('goals').select('*').eq('match_id',id).order('phut');if(error)throw error;return {g:data||[]}}
  async function xem(id){try{setCt(ct?.id===id?null:{id,...await lay(id)})}catch(error){setLoi('Không tải được chi tiết trận: '+error.message)}}
- async function sua(t){try{const [d,diemDanh]=await Promise.all([lay(t.match_id),supabase.from('match_players').select('player_id,attendance_status').eq('match_id',t.match_id)]);if(diemDanh.error)throw diemDanh.error;const trangThaiDiemDanh=Object.fromEntries((diemDanh.data||[]).map(mp=>[Number(mp.player_id),mp.attendance_status]));setLoi('');setThanhCong('');setF({id:t.match_id,season_id:t.season_id||'',ngay_thi_dau:t.ngay_thi_dau,doi_thu:t.doi_thu||'',...tachDiaDiem(t.dia_diem||''),ban_thang:t.ban_thang??0,ban_thua:t.ban_thua??0,trang_thai:t.trang_thai||'chua_thi_dau',tu_dong:!t.trang_thai_thu_cong,diemDanh:trangThaiDiemDanh,goals:d.g.map(g=>({player_id:g.player_id,phut:g.phut??''}))});window.scrollTo({top:0,behavior:'smooth'})}catch(error){setLoi('Không tải được dữ liệu trận để chỉnh sửa: '+error.message)}}
+ async function sua(t){try{const [d,diemDanh]=await Promise.all([lay(t.match_id),supabase.from('match_players').select('player_id,attendance_status').eq('match_id',t.match_id)]);if(diemDanh.error)throw diemDanh.error;const trangThaiDiemDanh=Object.fromEntries((diemDanh.data||[]).map(mp=>[Number(mp.player_id),mp.attendance_status]));setLoi('');setThanhCong('');setF({id:t.match_id,season_id:t.season_id||'',ngay_thi_dau:t.ngay_thi_dau,gio_thi_dau:t.gio_thi_dau?.slice(0,5)||'',thoi_luong_tran:t.thoi_luong_tran==null?'':String(t.thoi_luong_tran),doi_thu:t.doi_thu||'',...tachDiaDiem(t.dia_diem||''),ban_thang:t.ban_thang??0,ban_thua:t.ban_thua??0,trang_thai:t.trang_thai||'chua_thi_dau',tu_dong:!t.trang_thai_thu_cong,diemDanh:trangThaiDiemDanh,goals:d.g.map(g=>({player_id:g.player_id,phut:g.phut??''}))});window.scrollTo({top:0,behavior:'smooth'})}catch(error){setLoi('Không tải được dữ liệu trận để chỉnh sửa: '+error.message)}}
  async function xoa(t){if(!confirm(`Xóa trận gặp ${t.doi_thu} ngày ${ngay(t.ngay_thi_dau)}?`))return;const {error}=await supabase.from('matches').delete().eq('id',t.match_id);if(error)setLoi('Không xóa được trận: '+error.message);else{setCt(null);await tai()}}
  async function capNhatTrangThai(t,chon){setLoi('');const tuDong=chon==='tu_dong',trang_thai=tuDong?trangThaiTheoNgay(t.ngay_thi_dau):chon;const {data,error}=await supabase.from('matches').update({trang_thai,trang_thai_thu_cong:tuDong?null:trang_thai,ngay_chinh_trang_thai:tuDong?null:ngayHienTai()}).eq('id',t.match_id).select('id').maybeSingle();if(error)setLoi(`Không lưu được trạng thái trận: ${error.message}. Hãy chạy migration 006_tu_dong_trang_thai_tran.sql.`);else if(!data)setLoi('Trạng thái chưa được lưu. Hãy đăng nhập bằng tài khoản admin rồi thử lại.');else await tai()}
- async function luu(e){e.preventDefault();if(dangLuu)return;setDangLuu(true);setLoi('');setThanhCong('');try{if(!cts.length)return setLoi('Chưa tải được danh sách thành viên, vui lòng tải lại trang rồi thử lại.');if(!f.ngay_thi_dau)return setLoi('Hãy chọn ngày thi đấu.');if(!f.doi_thu.trim())return setLoi('Hãy nhập tên đội đối thủ.');if(f.ban_thang===''||f.ban_thua===''||![f.ban_thang,f.ban_thua].every(score=>Number.isInteger(Number(score))&&Number(score)>=0&&Number(score)<=99))return setLoi('Tỷ số phải là số nguyên từ 0 đến 99.');if(f.goals.length!==Number(f.ban_thang))return setLoi(`Tổng bàn thắng cầu thủ ghi (${f.goals.length}) phải khớp tỷ số Thái Bình (${Number(f.ban_thang)}).`);if(f.goals.some(g=>!g.player_id))return setLoi('Hãy chọn cầu thủ ghi bàn hoặc xóa dòng bàn thắng chưa hoàn tất.');if(f.goals.some(g=>!cts.some(c=>Number(c.id)===Number(g.player_id)&&c.loai_thanh_vien==='cau_thu')))return setLoi('Chỉ cầu thủ mới được ghi bàn.');if(f.goals.some(g=>(f.diemDanh?.[Number(g.player_id)]||'vang_mat')!=='co_mat'))return setLoi('Hãy tích có mặt cho tất cả cầu thủ ghi bàn.');
+ async function luu(e){e.preventDefault();if(dangLuu)return;setDangLuu(true);setLoi('');setThanhCong('');try{if(!cts.length)return setLoi('Chưa tải được danh sách thành viên, vui lòng tải lại trang rồi thử lại.');if(!f.ngay_thi_dau)return setLoi('Hãy chọn ngày thi đấu.');if(f.gio_thi_dau&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(f.gio_thi_dau))return setLoi('Giờ thi đấu phải theo định dạng 00:00 đến 23:59.');if(!f.doi_thu.trim())return setLoi('Hãy nhập tên đội đối thủ.');if(f.ban_thang===''||f.ban_thua===''||![f.ban_thang,f.ban_thua].every(score=>Number.isInteger(Number(score))&&Number(score)>=0&&Number(score)<=99))return setLoi('Tỷ số phải là số nguyên từ 0 đến 99.');if(f.goals.length!==Number(f.ban_thang))return setLoi(`Tổng bàn thắng cầu thủ ghi (${f.goals.length}) phải khớp tỷ số Thái Bình (${Number(f.ban_thang)}).`);if(f.goals.some(g=>!g.player_id))return setLoi('Hãy chọn cầu thủ ghi bàn hoặc xóa dòng bàn thắng chưa hoàn tất.');if(f.goals.some(g=>!cts.some(c=>Number(c.id)===Number(g.player_id)&&c.loai_thanh_vien==='cau_thu')))return setLoi('Chỉ cầu thủ mới được ghi bàn.');if(f.goals.some(g=>(f.diemDanh?.[Number(g.player_id)]||'vang_mat')!=='co_mat'))return setLoi('Hãy tích có mặt cho tất cả cầu thủ ghi bàn.');
   const coTiSo=Number(f.ban_thang)>0||Number(f.ban_thua)>0;
   const tuDongChotKetQua=f.tu_dong&&f.ngay_thi_dau<=ngayHienTai()&&coTiSo;
   const trangThaiLuu=tuDongChotKetQua?'da_thi_dau':f.trang_thai;
   const ghiDeTrangThai=tuDongChotKetQua?'da_thi_dau':f.tu_dong?null:f.trang_thai;
-  const p={id:f.id,season_id:f.season_id||null,ngay_thi_dau:f.ngay_thi_dau,doi_thu:f.doi_thu.trim(),dia_diem:ghepDiaDiem(f.dia_diem,f.so_san),ban_thang:Number(f.ban_thang)||0,ban_thua:Number(f.ban_thua)||0,trang_thai:trangThaiLuu,trang_thai_thu_cong:ghiDeTrangThai,ngay_chinh_trang_thai:ghiDeTrangThai?ngayHienTai():null,cau_thu:cts.map(c=>({player_id:c.id,tinh_trang:f.diemDanh?.[c.id]||'vang_mat'})),ban_thang_ca_nhan:f.goals.map(g=>({player_id:+g.player_id,phut:g.phut===''?null:+g.phut}))};
+  const p={id:f.id,season_id:f.season_id||null,ngay_thi_dau:f.ngay_thi_dau,gio_thi_dau:f.gio_thi_dau||null,thoi_luong_tran:f.thoi_luong_tran||null,doi_thu:f.doi_thu.trim(),dia_diem:ghepDiaDiem(f.dia_diem,f.so_san),ban_thang:Number(f.ban_thang)||0,ban_thua:Number(f.ban_thua)||0,trang_thai:trangThaiLuu,trang_thai_thu_cong:ghiDeTrangThai,ngay_chinh_trang_thai:ghiDeTrangThai?ngayHienTai():null,cau_thu:cts.map(c=>({player_id:c.id,tinh_trang:f.diemDanh?.[c.id]||'vang_mat'})),ban_thang_ca_nhan:f.goals.map(g=>({player_id:+g.player_id,phut:g.phut===''?null:+g.phut}))};
   const {data:matchId,error}=await supabase.rpc('save_match',{p});
   if(error){setLoi(`Không lưu được lịch thi đấu: ${error.message}. Hãy chạy migration 011_diem_danh_va_nguoi_ghi_ban.sql trong Supabase SQL Editor.`);return}
   if(!matchId){setLoi('Không nhận được mã trận đấu sau khi lưu, điểm danh chưa được xác nhận. Hãy thử lưu lại.');return}
@@ -68,6 +77,12 @@ export default function TranDau(){
    <b className="vang">{f.id?'Chỉnh sửa trận đấu':'Thêm trận đấu'}</b>
    <div className="hang" style={{margin:0}}>
     <label>Ngày thi đấu<input type="date" value={f.ngay_thi_dau} onChange={e=>setF({...f,ngay_thi_dau:e.target.value,trang_thai:f.tu_dong?trangThaiTheoNgay(e.target.value):f.trang_thai})} required/></label>
+     <label>Giờ thi đấu (24 giờ, UTC+7)<span className="match-time-inputs">
+      <input aria-label="Giờ (00 đến 23)" type="number" min="0" max="23" placeholder="00" value={tachGio(f.gio_thi_dau).hour} onChange={e=>{const time=tachGio(f.gio_thi_dau);setF({...f,gio_thi_dau:ghepGio24(e.target.value,time.minute)})}}/>
+      <span>:</span>
+      <input aria-label="Phút (00 đến 59)" type="number" min="0" max="59" placeholder="00" value={tachGio(f.gio_thi_dau).minute} onChange={e=>{const time=tachGio(f.gio_thi_dau);setF({...f,gio_thi_dau:ghepGio24(time.hour,e.target.value)})}}/>
+     </span></label>
+     <label>Thời lượng trận<select value={f.thoi_luong_tran||''} onChange={e=>setF({...f,thoi_luong_tran:e.target.value})}><option value="">Chưa chọn</option><option value="1">1 giờ</option><option value="1.5">1,5 giờ</option><option value="2">2 giờ</option></select></label>
     <label>Đội đối thủ<input placeholder="Tên đội đối thủ" value={f.doi_thu} onChange={e=>setF({...f,doi_thu:e.target.value})} required/></label>
     <div className="pitch-name-field" onMouseEnter={()=>setHienDsSan(true)} onMouseLeave={()=>setHienDsSan(false)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setHienDsSan(false)}}>
      <label htmlFor="match-pitch-name">Sân bóng</label>

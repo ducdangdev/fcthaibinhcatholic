@@ -8,7 +8,7 @@ const BUCKET='player-photos';
 const MAX_SOURCE_IMAGE_SIZE=50*1024*1024;
 const MAX_STORED_IMAGE_SIZE=20*1024*1024;
 const IMAGE_EXTENSION=/\.(jpe?g|png|webp|gif|bmp|avif)$/i;
-const rong=()=>({ho_ten:'',so_ao:'',vi_tri:'Tiền vệ trung tâm',anh_url:'',loai_thanh_vien:'cau_thu'});
+const rong=()=>({ho_ten:'',so_ao:'',vi_tri:'Tiền vệ trung tâm',anh_url:'',loai_thanh_vien:'cau_thu',chieu_cao:'',can_nang:''});
 
 function taiAnh(file){
  return new Promise((resolve,reject)=>{
@@ -53,13 +53,13 @@ function docAnh(blob){
 
 export default function CauThu(){
  const {laAdmin}=useAuth();
- const [ds,setDs]=useState([]),[q,setQ]=useState(''),[vt,setVt]=useState(''),[f,setF]=useState(null),[anh,setAnh]=useState(null),[xemAnh,setXemAnh]=useState(''),[loi,setLoi]=useState(''),[dangLuu,setDangLuu]=useState(false);
- const tai=async()=>{const {data,error}=await supabase.from('v_thong_ke_cau_thu').select('player_id,ho_ten,so_ao,vi_tri,anh_url,so_tran,ban_thang,loai_thanh_vien').order('so_ao');if(error)setLoi(`Không tải được danh sách thành viên: ${error.message}${error.message.includes('loai_thanh_vien')?' Hãy chạy migration 014_loai_thanh_vien_co_vu.sql trong Supabase SQL Editor.':''}`);else setDs(data||[])};
+ const [ds,setDs]=useState([]),[q,setQ]=useState(''),[vt,setVt]=useState(''),[f,setF]=useState(null),[anh,setAnh]=useState(null),[xemAnh,setXemAnh]=useState(''),[chiTiet,setChiTiet]=useState(null),[loi,setLoi]=useState(''),[dangLuu,setDangLuu]=useState(false);
+ const tai=async()=>{const {data,error}=await supabase.from('v_thong_ke_cau_thu').select('player_id,ho_ten,so_ao,vi_tri,anh_url,chieu_cao,can_nang,so_tran,ban_thang,loai_thanh_vien').order('so_ao');if(error)setLoi(`Không tải được danh sách thành viên: ${error.message}${error.message.includes('loai_thanh_vien')?' Hãy chạy migration 014_loai_thanh_vien_co_vu.sql trong Supabase SQL Editor.':''}`);else setDs(data||[])};
  useEffect(()=>{tai()},[]);
  useEffect(()=>{if(!anh){setXemAnh(f?.anh_url||'');return}const url=URL.createObjectURL(anh);setXemAnh(url);return()=>URL.revokeObjectURL(url)},[anh,f?.anh_url]);
 
  function moThem(){setLoi('');setF(rong());setAnh(null);window.scrollTo({top:0,behavior:'smooth'})}
- function moSua(c){setLoi('');setF({id:c.player_id,ho_ten:c.ho_ten,so_ao:c.so_ao??'',vi_tri:chuanHoaViTri(c.vi_tri)||'Tiền vệ trung tâm',anh_url:c.anh_url||'',loai_thanh_vien:c.loai_thanh_vien||'cau_thu'});setAnh(null);window.scrollTo({top:0,behavior:'smooth'})}
+ function moSua(c){setLoi('');setChiTiet(null);setF({id:c.player_id,ho_ten:c.ho_ten,so_ao:c.so_ao??'',vi_tri:chuanHoaViTri(c.vi_tri)||'Tiền vệ trung tâm',anh_url:c.anh_url||'',loai_thanh_vien:c.loai_thanh_vien||'cau_thu',chieu_cao:c.chieu_cao??'',can_nang:c.can_nang??''});setAnh(null);window.scrollTo({top:0,behavior:'smooth'})}
  async function luu(e){
   e.preventDefault();if(!f)return;setLoi('');
   if(anh&&anh.size>MAX_SOURCE_IMAGE_SIZE){setLoi('Ảnh gốc không được lớn hơn 50 MB. Hãy giảm dung lượng ảnh rồi tải lên lại.');return}
@@ -82,7 +82,11 @@ export default function CauThu(){
     }
    }
    const laCauThu=f.loai_thanh_vien==='cau_thu';
-   const banGhi={ho_ten:f.ho_ten.trim(),so_ao:f.so_ao!==''&&f.so_ao!==null?+f.so_ao:null,vi_tri:laCauThu?f.vi_tri:null,anh_url:anhUrl,loai_thanh_vien:f.loai_thanh_vien};
+   const chieuCao=f.chieu_cao!==''&&f.chieu_cao!==null?+f.chieu_cao:null;
+   const canNang=f.can_nang!==''&&f.can_nang!==null?+f.can_nang:null;
+   if(chieuCao!==null&&(chieuCao<50||chieuCao>250))throw new Error('Chiều cao phải từ 50 đến 250 cm.');
+   if(canNang!==null&&(canNang<20||canNang>300))throw new Error('Cân nặng phải từ 20 đến 300 kg.');
+   const banGhi={ho_ten:f.ho_ten.trim(),so_ao:f.so_ao!==''&&f.so_ao!==null?+f.so_ao:null,vi_tri:laCauThu?f.vi_tri:null,anh_url:anhUrl,loai_thanh_vien:f.loai_thanh_vien,chieu_cao:chieuCao,can_nang:canNang};
    const ketQua=f.id
     ?await supabase.from('players').update(banGhi).eq('id',f.id).select('id').maybeSingle()
     :await supabase.from('players').insert(banGhi).select('id').single();
@@ -109,16 +113,18 @@ export default function CauThu(){
   <div className="hang"><input placeholder="Tìm kiếm thành viên" value={q} onChange={e=>setQ(e.target.value)}/><select value={vt} onChange={e=>setVt(e.target.value)}><option value="">Tất cả thành viên</option><option value="cau_thu">Cầu thủ</option><option value="co_vu">Cổ động viên</option><optgroup label="Lọc theo vị trí">{VT.map(v=><option key={v} value={v}>{v}</option>)}</optgroup></select>{laAdmin&&!f&&<button type="button" onClick={moThem}>Thêm thành viên</button>}</div>
   {f&&<form className="the player-form" onSubmit={luu}>
    <b className="vang">{f.id?'Chỉnh sửa thành viên':'Thêm thành viên'}</b>
-   <div className="hang"><input placeholder="Họ và tên" value={f.ho_ten} onChange={e=>setF({...f,ho_ten:e.target.value})} autoFocus required/><select value={f.loai_thanh_vien} onChange={e=>setF({...f,loai_thanh_vien:e.target.value})}><option value="cau_thu">Cầu thủ</option><option value="co_vu">Cổ động viên</option></select><input type="number" placeholder="Số áo" style={{width:110}} value={f.so_ao} onChange={e=>setF({...f,so_ao:e.target.value})}/>{f.loai_thanh_vien==='cau_thu'&&<select value={f.vi_tri} onChange={e=>setF({...f,vi_tri:e.target.value})}>{VI_TRI.map(v=><option key={v.ten} value={v.ten}>{v.ma} · {v.ten}</option>)}</select>}</div>
+   <div className="hang"><input placeholder="Họ và tên" value={f.ho_ten} onChange={e=>setF({...f,ho_ten:e.target.value})} autoFocus required/><select value={f.loai_thanh_vien} onChange={e=>setF({...f,loai_thanh_vien:e.target.value})}><option value="cau_thu">Cầu thủ</option><option value="co_vu">Cổ động viên</option></select><input type="number" placeholder="Số áo" style={{width:110}} value={f.so_ao} onChange={e=>setF({...f,so_ao:e.target.value})}/>{f.loai_thanh_vien==='cau_thu'&&<select value={f.vi_tri} onChange={e=>setF({...f,vi_tri:e.target.value})}>{VI_TRI.map(v=><option key={v.ten} value={v.ten}>{v.ma} · {v.ten}</option>)}</select>}<input type="number" min="50" max="250" step="0.1" placeholder="Chiều cao (cm)" value={f.chieu_cao} onChange={e=>setF({...f,chieu_cao:e.target.value})}/><input type="number" min="20" max="300" step="0.1" placeholder="Cân nặng (kg)" value={f.can_nang} onChange={e=>setF({...f,can_nang:e.target.value})}/></div>
    <label className="photo-upload">Ảnh thành viên (ảnh gốc tối đa 50 MB; ảnh sẽ được nén trước khi tải lên; ảnh RAW .CR2 cần chuyển sang JPG/PNG)<input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif" onChange={e=>setAnh(e.target.files?.[0]||null)}/></label>
    {xemAnh&&<img className="player-form-preview" src={xemAnh} alt="Xem trước ảnh thành viên"/>}
    <div className="hang"><button disabled={dangLuu}>{dangLuu?'Đang lưu...':'Lưu thành viên'}</button><button type="button" className="phu" onClick={()=>{setF(null);setAnh(null)}}>Hủy</button></div>
   </form>}
   {loi&&<div className="loi">{loi}</div>}
   <div className="grid player-grid">{loc.map(c=><div className="the player-card" key={c.player_id}>
-   {c.anh_url?<img src={c.anh_url} className="player-card-photo" alt={`Ảnh ${c.ho_ten}`}/>:<div className="player-card-photo player-card-placeholder">{c.ho_ten[0]}</div>}
+   <button type="button" className="player-card-photo-button" aria-label={`Xem thông tin ${c.ho_ten}`} onClick={()=>setChiTiet(c)}>{c.anh_url?<img src={c.anh_url} className="player-card-photo" alt={`Ảnh ${c.ho_ten}`}/>:<div className="player-card-photo player-card-placeholder">{c.ho_ten[0]}</div>}</button>
    <div className="cauthu"><div style={{flex:1}}><b>{c.ho_ten}</b><div className="nhan">Số áo {c.so_ao??'–'} · {c.loai_thanh_vien==='co_vu'?<span className="badge">Cổ động viên</span>:<span className="badge" title={c.vi_tri}>{maViTri(c.vi_tri)||c.vi_tri} · {c.vi_tri}</span>}</div></div></div>
    <div className="player-card-stats"><span style={c.loai_thanh_vien==='co_vu'&&!c.ban_thang?{gridColumn:'1 / -1'}:{}}>Số trận có mặt <b>{c.so_tran}</b></span>{(c.loai_thanh_vien!=='co_vu'||c.ban_thang>0)&&<span>Bàn thắng <b className="vang">{c.ban_thang}</b></span>}</div>
    {laAdmin&&<div className="hang" style={{margin:'12px 0 0'}}><button type="button" className="phu" onClick={()=>moSua(c)}>Chỉnh sửa</button><button type="button" className="nguy" onClick={()=>xoa(c)}>Xóa</button></div>}</div>)}
-   {!loc.length&&<div className="nhan">Chưa có thành viên nào.</div>}</div></div>
+   {!loc.length&&<div className="nhan">Chưa có thành viên nào.</div>}</div>
+  {chiTiet&&<div className="player-detail-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setChiTiet(null)}}><section className="player-detail-modal" role="dialog" aria-modal="true" aria-label={`Thông tin ${chiTiet.ho_ten}`}><button type="button" className="player-detail-close" aria-label="Đóng" onClick={()=>setChiTiet(null)}>×</button>{chiTiet.anh_url?<img src={chiTiet.anh_url} alt={`Ảnh ${chiTiet.ho_ten}`}/>:<div className="player-detail-placeholder">{chiTiet.ho_ten[0]}</div>}<div className="player-detail-content"><span className="badge">{chiTiet.loai_thanh_vien==='co_vu'?'Cổ động viên':'Cầu thủ'}</span><h2>{chiTiet.ho_ten}</h2><p>{chiTiet.loai_thanh_vien==='co_vu'?'Thành viên cổ động viên':`${maViTri(chiTiet.vi_tri)||''} · ${chiTiet.vi_tri||'Chưa rõ vị trí'}`}</p><div className="player-detail-stats"><div><small>Số áo</small><b>{chiTiet.so_ao??'–'}</b></div><div><small>Chiều cao</small><b>{chiTiet.chieu_cao!=null?`${chiTiet.chieu_cao} cm`:'—'}</b></div><div><small>Cân nặng</small><b>{chiTiet.can_nang!=null?`${chiTiet.can_nang} kg`:'—'}</b></div><div><small>Số trận</small><b>{chiTiet.so_tran||0}</b></div><div><small>Bàn thắng</small><b>{chiTiet.ban_thang||0}</b></div></div></div></section></div>}
+ </div>
 }
