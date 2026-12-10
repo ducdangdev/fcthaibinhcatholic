@@ -847,7 +847,7 @@ th{color:var(--mo);font-weight:500}
  .personal-ranking-title,.personal-ranking-row{grid-template-columns:minmax(80px,86px) minmax(104px,1fr) minmax(54px,.5fr) minmax(60px,.45fr)}
 }
 @media(max-width:460px){
- .home-ranking-head,.home-ranking-row{grid-template-columns:minmax(70px,74px) minmax(0,1fr) minmax(74px,auto) minmax(56px,60px);gap:4px}
+ .home-ranking-head,.home-ranking-row{grid-template-columns:minmax(56px,58px) minmax(0,1fr) minmax(74px,auto) minmax(56px,60px);gap:4px}
  .home-ranking-head{font-size:9px}
  .personal-ranking-title,.personal-ranking-row{grid-template-columns:minmax(72px,76px) minmax(0,1fr) minmax(50px,.5fr) minmax(56px,.5fr);gap:4px}
  .match-card{width:100%;min-height:220px;overflow:hidden;border:1px solid #e5a96a;border-radius:14px}
