@@ -244,10 +244,10 @@ export default function TongQuan(){
    <aside className="dashboard-side">
     <section className="panel attendance-highlight">
      <div className="panel-title"><span><img className="top-scorer-shoe" src="/top-scorer-shoe-cutout.png" alt="" aria-hidden="true"/>Vua phá lưới</span><Link to="/bang-xep-hang">Thành tích <ArrowRight size={14}/></Link></div>
-     {dsVuaPhat.length?<div className="attendance-highlight-list">{dsVuaPhat.map(c=><div className="attendance-highlight-body" key={c.player_id}>
-      {c.anh_url?<img src={c.anh_url} alt={c.ho_ten}/>:<span className="attendance-highlight-avatar">{c.ho_ten?.[0]}</span>}
-      <div><b>{c.ho_ten}</b><small>{c.ban_thang} bàn thắng</small></div>
-     </div>)}</div>:<div className="empty-match">Chưa có dữ liệu bàn thắng.</div>}
+     {dsVuaPhat.length?<div className="attendance-highlight-list">{dsVuaPhat.map(c=><button type="button" className="attendance-highlight-body attendance-highlight-button" onClick={()=>setChiTiet(c)} aria-label={`Xem thông tin ${c.ho_ten}`} key={c.player_id}>
+      {c.anh_url?<img src={c.anh_url} alt="" aria-hidden="true"/>:<span className="attendance-highlight-avatar" aria-hidden="true">{c.ho_ten?.[0]}</span>}
+      <div><b>{c.ho_ten}</b><small>{c.ban_thang} bàn thắng</small></div><span className="attendance-highlight-action">Xem thông tin <ArrowRight size={12}/></span>
+     </button>)}</div>:<div className="empty-match">Chưa có dữ liệu bàn thắng.</div>}
     </section>
     <section className={`panel award-card${!danhHieu||danhHieu?.ten_giai==='Quả bóng vàng đội bóng'?' award-card-golden':''}`}>
      <div className="panel-title"><span><img className="award-heading-icon" src="/danh-hieu-tieu-bieu.png" alt="" aria-hidden="true"/>Danh hiệu tiêu biểu</span><Link to="/danh-hieu">Tất cả <ArrowRight size={14}/></Link></div>
