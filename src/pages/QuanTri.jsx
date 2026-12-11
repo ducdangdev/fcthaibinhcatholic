@@ -40,6 +40,11 @@ export default function QuanTri(){
    const imageUrl=supabase.storage.from(BANNER_BUCKET).getPublicUrl(path).data.publicUrl;
    const {error:saveError}=await supabase.from('site_settings').upsert({setting_key:key,setting_value:imageUrl,updated_at:new Date().toISOString()},{onConflict:'setting_key'});
    if(saveError)throw new Error(`Không lưu được cấu hình ảnh: ${saveError.message}`);
+   try{
+    const cacheKey='doi-bong.banner-tran';
+    const cache=JSON.parse(localStorage.getItem(cacheKey)||'{}');
+    localStorage.setItem(cacheKey,JSON.stringify({...cache,[key==='match_banner_recent'?'ganNhat':'sapToi']:imageUrl}));
+   }catch{}
    const oldPath=duongDanBanner(bannerUrls[key]);
    setBannerUrls(prev=>({...prev,[key]:imageUrl}));
    setBannerFiles(prev=>({...prev,[key]:null}));

@@ -10,6 +10,30 @@ import {hienDiaDiem,tachDiaDiem} from '../lib/diaDiem';
 import {hienChieuCao} from '../lib/format';
 
 const BANNER_TRAN_MAC_DINH={ganNhat:'/san-van-tran-gan-nhat.jpg',sapToi:'/san-van-tran-sap-toi.jpg'};
+const CACHE_BANNER='doi-bong.banner-tran';
+
+function layBannerDaLuu(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(CACHE_BANNER)||'{}');
+  return {
+   ganNhat:typeof saved.ganNhat==='string'&&saved.ganNhat?saved.ganNhat:'',
+   sapToi:typeof saved.sapToi==='string'&&saved.sapToi?saved.sapToi:''
+  };
+ }catch{return {ganNhat:'',sapToi:''}};
+}
+
+function luuBannerDaLuu(banners){
+ try{localStorage.setItem(CACHE_BANNER,JSON.stringify(banners))}catch{}
+}
+
+function taiAnhBanner(url,fallback){
+ return new Promise(resolve=>{
+  const anh=new Image();
+  anh.onload=()=>resolve(url);
+  anh.onerror=()=>resolve(fallback);
+  anh.src=url;
+ });
+}
 
 function layGioTran(tr){
  return tr?.gio_thi_dau||tr?.gio_bat_dau||tr?.thoi_gian_bat_dau||'';
@@ -101,7 +125,7 @@ function BuoiCard({buoi:tr,tuongLai=false,className='',banner=''}){
  const diaDiem=tr?.dia_diem?tachDiaDiem(tr.dia_diem):{dia_diem:'',so_san:''};
  return <section className={`panel match-card ${className}`}>
   <div className="panel-title"><span><CalendarDays size={19}/>{tuongLai?'Trận tiếp theo':'Trận gần nhất'}</span><Link to="/tran-dau">{tuongLai?'Lịch thi đấu':'Chi tiết'} <ArrowRight size={14}/></Link></div>
-  <img className="match-banner-image" src={banner} alt="" aria-hidden="true"/>
+  {banner&&<img className="match-banner-image" src={banner} alt="" aria-hidden="true"/>}
   {tr?<><div className={`session-feature${tuongLai?' is-upcoming':''}`}>
    <div className="session-team-mark"><img src="/logo.jpg" alt={DOI.ten}/><b>THÁI BÌNH</b></div>
    <div className={`session-feature-center${tuongLai?' is-upcoming':''}`}>{tuongLai?<DongHoDemNguoc tr={tr}/>:<>
@@ -118,7 +142,7 @@ export default function TongQuan(){
  const [buoi,setBuoi]=useState([]);
  const [ct,setCt]=useState([]);
  const [giai,setGiai]=useState([]);
- const [bannerTran,setBannerTran]=useState(BANNER_TRAN_MAC_DINH);
+ const [bannerTran,setBannerTran]=useState(()=>layBannerDaLuu());
  const [loi,setLoi]=useState('');
  const [chiTiet,setChiTiet]=useState(null);
  const [xemAnhDanhHieu,setXemAnhDanhHieu]=useState(false);
@@ -141,9 +165,17 @@ export default function TongQuan(){
    setGiai(d.data||[]);
    if(!banners.error){
     const saved=Object.fromEntries((banners.data||[]).map(item=>[item.setting_key,item.setting_value]));
-    setBannerTran({
-     ganNhat:saved.match_banner_recent||BANNER_TRAN_MAC_DINH.ganNhat,
-     sapToi:saved.match_banner_upcoming||BANNER_TRAN_MAC_DINH.sapToi
+    const ganNhat=saved.match_banner_recent||BANNER_TRAN_MAC_DINH.ganNhat;
+    const sapToi=saved.match_banner_upcoming||BANNER_TRAN_MAC_DINH.sapToi;
+    Promise.all([
+     taiAnhBanner(ganNhat,BANNER_TRAN_MAC_DINH.ganNhat),
+     taiAnhBanner(sapToi,BANNER_TRAN_MAC_DINH.sapToi)
+    ]).then(([anhGanNhat,anhSapToi])=>{
+     if(dangHien){
+      const bannersMoi={ganNhat:anhGanNhat,sapToi:anhSapToi};
+      luuBannerDaLuu(bannersMoi);
+      setBannerTran(bannersMoi);
+     }
     });
    }
   }
